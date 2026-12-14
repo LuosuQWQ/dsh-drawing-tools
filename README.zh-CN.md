@@ -112,7 +112,7 @@ DeepSeek Harness（DSH）本身没有出图能力。这个 bundle 提供 12 个 
 
 ## 运行要求
 
-- DeepSeek Harness 0.2.x（开发时为 0.2.2-rc.5）。
+- DeepSeek Harness 0.3.x（适配 0.3.0-rc.2）。
 - 一个正在运行、HTTP API 可访问的 ComfyUI，默认地址 `http://127.0.0.1:8188`。
 - 你要用的模型族所需的模型文件。本包不含任何模型，`drawing_models` 只报告你的安装里真实存在的文件。
 - 自带启动器与停止逻辑依赖 `tasklist`、`netstat`、`taskkill`，因此仅支持 Windows。工具本身只走 HTTP。
@@ -200,6 +200,7 @@ bundle 里这几项启动路径默认留空，因此在你提供之前自动启�
 | `action: "files"` | 列出某个 HF 仓库里的模型文件，带大小与 LFS SHA256。 |
 | `action: "find"` | 通过 DSH 的 web 服务做泛网搜索，**只返回链接**，不会从任意站点自动下载。 |
 | `action: "download"` | 按下面的规范安装一个文件。 |
+| `action: "install"` | 收编一个本机已下载好的文件（例如先用 aria2 下到临时目录的大模型）：`path` 指向它，再给 `kind` 与来源（`modelVersionId` / `repo` + `file` / `downloadUrl`）；规范化命名、SHA256 校验、来源记录、触发词与官方文档都与 `download` 一致。 |
 
 搜索结果和下载结果都会按尝试顺序列出每个站点的成败（例如 `huggingface.co ✗ fetch failed → hf-mirror.com ✓`），某个站点失败会立刻记录并继续下一站，不会中断搜索。
 
@@ -209,6 +210,7 @@ bundle 里这几项启动路径默认留空，因此在你提供之前自动启�
 
 装完之后怎么用，按类别分：**checkpoint** 走 `classic`（SD1.5 / SDXL / Pony 都能用 `CheckpointLoaderSimple` 加载）；**LoRA** 通过 `lora` 参数加到任意族；**VAE / text encoder** 只是零件，不能单独出图；其它**扩散模型**走 `family: 'generic'`，必须显式给 `textEncoder` 与 `vae`（`.gguf` 自动用 GGUF 加载器）。`drawing_models` 在每个文件的 `usage` 字段里写明这一点，`drawing_download` 装完也会直接给出用法。
 
+- **先下后装**：大文件可以先用 aria2 等下载器下到临时目录（同盘更快），再用 `action: "install"` 收编；路径校验、命名、来源记录与元数据跟直接 `download` 完全一样，不会出现「文件进了目录但没有任何安装信息」。
 - **按类别落目录**：`lora`→`loras`、`checkpoint`→`checkpoints`、`diffusion_model`→`diffusion_models`、`vae`→`vae`、`text_encoder`→`text_encoders`、`controlnet`→`controlnet`、`embedding`→`embeddings`、`upscale_model`→`upscale_models`、`clip_vision`→`clip_vision`。根目录来自 ComfyUI 自报或 `config.modelsRoot`，从不猜。
 - **多模型根**：ComfyUI 用 `extra_model_paths.yaml` 把模型分散到多个目录时，文件大小与 LoRA 核对会遍历全部自报目录；安装仍落到该类别的主目录（第一个）。
 - **文件名**保留可读形式（中文、空格、点号），但去掉路径、控制字符与 Windows 禁用字符；缺少模型扩展名时按类别补上；超过 120 字符截断，避免 Windows 路径超限。
@@ -290,7 +292,7 @@ ComfyUI 运行时自报的路径（`/internal/folder_paths`）优先于配置，
 | `drawing_setup` | 探测 ComfyUI 安装与 Python（`detect`），或把结果写进宿主行的 `launch` 配置（`apply`），让侧边栏入口与 start 路由能启动 ComfyUI。 | `action`、`comfyDir`、`python` |
 | `drawing_modeldoc` | 抓取（fetch）、导入（import）、查看（show）或列出（list）模型官方文档，存于 `<models>/.dsh-docs`；`drawing_guide({ model })` 读取它。 | `action`、`model`、`kind`、`repo`、`versionId`、`path` |
 | `drawing_paths` | 对比「配置里的路径」与「ComfyUI 运行时自报的路径」，指出不一致与不存在的目录；`adopt` 把真实路径写回插件配置。 | `action` |
-| `drawing_download` | 查找并安装模型：`search`（Civitai + Hugging Face）、`files`（列 HF 仓库文件）、`find`（泛网搜索，只给链接）、`download`（规范化安装）。token 只存在宿主凭据库里。 | `action`、`source`、`query`、`kind`、`type`、`nsfw`、`limit`、`repo`、`file`、`revision`、`modelVersionId`、`downloadUrl`、`fileName`、`sha256` |
+| `drawing_download` | 查找并安装模型：`search`（Civitai + Hugging Face）、`files`（列 HF 仓库文件）、`find`（泛网搜索，只给链接）、`download`（规范化安装）、`install`（把本机已下好的文件装进模型目录，照样写来源记录与文档）。token 只存在宿主凭据库里。 | `action`、`source`、`query`、`kind`、`type`、`nsfw`、`limit`、`repo`、`file`、`revision`、`modelVersionId`、`downloadUrl`、`fileName`、`path`、`sha256` |
 | `drawing_pnginfo` | 从 PNG 读回 ComfyUI 配方：模型、LoRA、seed、步数、CFG、采样器、正负提示词。 | `sha256`、`name`、`path`、`save`、`searchUserDirs` |
 
 ### 模型族

@@ -172,7 +172,8 @@ check('download installs through the normalizer', tools.includes('install.instal
 check('download writes provenance', tools.includes('install.writeProvenance'))
 check('download supports hugging face', tools.includes('hf.listFiles') && tools.includes('hf.downloadUrlFor'))
 check('download supports generic web search', tools.includes('web.search({ query'))
-check('download tool exposes search, files, find and download', /enum: \['search', 'files', 'find', 'download'\]/.test(tools))
+check('download tool exposes search, files, find, download and install', /enum: \['search', 'files', 'find', 'download', 'install'\]/.test(tools))
+check('install adopts a locally downloaded file', tools.includes("action === 'install'") && tools.includes('installLocalFile'))
 // 2026-11-23 复盘：/internal/folder_paths 的失败结果被缓存满 60 秒，ComfyUI 起来之后
 // drawing_download 仍然一直报"不知道要安装到哪个目录"。失败只允许短缓存，且 fresh 必须能穿透。
 check('folder_paths caps how long a failure is cached', comfy.includes('NEGATIVE_TTL_MS') && comfy.includes('hit.value === null ? Math.min(maxAgeMs, NEGATIVE_TTL_MS)'))
@@ -369,13 +370,12 @@ check('setup writes the host launch config', tools.includes('editor.entries()') 
 
 // —— 30. HTTP 路由准入 ——
 // 这些路由能启动/停止进程、写凭据、回读日志，谁都能调等于把本机交给任意网页。
-check('host asks the connection service for admission', hostSrc.includes('requestRejection'))
-const guardCalls = [...hostSrc.matchAll(/handler: (?:async )?\(req, res\) => \{\r?\n\s*if \(rejected\(ctx, req, res\)\) return\r?\n/g)]
-const routeCount = [...hostSrc.matchAll(/handler: (?:async )?\(req, res\) => \{/g)].length
-check('every webServer route guards admission first', routeCount > 0 && guardCalls.length === routeCount, `guarded ${guardCalls.length}/${routeCount}`)
+check('host does not call the removed admission API', !hostSrc.includes('requestRejection'))
+const guardedRoutes = [...hostSrc.matchAll(/auth: 'required',\r?\n\s*handler: (?:async )?\(req, res, peer\) => \{\r?\n\s*if \(rejected\(peer, res\)\) return\r?\n/g)]
+const routeCount = [...hostSrc.matchAll(/handler: (?:async )?\(req, res, peer\) => \{/g)].length
+check('every webServer route requires authentication and guards owner first', routeCount > 0 && guardedRoutes.length === routeCount, `guarded ${guardedRoutes.length}/${routeCount}`)
 if (failed > 0) {
   console.log(`\n${failed} check(s) failed`)
   process.exit(1)
 }
 console.log('\nall offline-contract checks passed')
-

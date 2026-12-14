@@ -18,7 +18,7 @@ dsh plugin --profile <profile> add link:<absolute path>/dsh-drawing-tools
 # restart DSH; the bundle patch inserts drawing-console + the 极简绘画 preset
 ```
 
-Requirements: DSH 0.2.x, Node 20+, a running ComfyUI (default `http://127.0.0.1:8188`).
+Requirements: DSH 0.3.x (adapted for 0.3.0-rc.2), Node 20+, a running ComfyUI (default `http://127.0.0.1:8188`).
 
 ## Tools
 
@@ -74,7 +74,7 @@ dsh plugin --profile <profile> add link:<本地绝对路径>/dsh-drawing-tools
 # 重启 DSH；bundle patch 会插入 drawing-console 与「极简绘画」预设
 ```
 
-要求：DSH 0.2.x、Node 20+、一个运行中的 ComfyUI（默认 `http://127.0.0.1:8188`）。
+要求：DSH 0.3.x（适配 0.3.0-rc.2）、Node 20+、一个运行中的 ComfyUI（默认 `http://127.0.0.1:8188`）。
 
 ## 工具
 

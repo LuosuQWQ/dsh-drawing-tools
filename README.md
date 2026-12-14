@@ -122,7 +122,7 @@ VRAM affects the advice too: below 6 GB it suggests `--lowvram`, below 2 GB `--n
 
 ## Requirements
 
-- DeepSeek Harness 0.2.x (developed against 0.2.2-rc.5).
+- DeepSeek Harness 0.3.x (adapted for 0.3.0-rc.2).
 - A running ComfyUI server with its HTTP API reachable, by default at `http://127.0.0.1:8188`.
 - ComfyUI model files for the families you intend to use. No models are bundled; `drawing_models` lists what your installation actually exposes.
 - Inline display uses DSH's own rendering: a Markdown image whose destination is a percent-encoded local path is served through the authenticated file route, and `drawing_generate` returns that line for every image. No extra image plugin is required.
@@ -210,6 +210,7 @@ Missing files are resolved through **`drawing_download`**, whose sources and ins
 | `action: "files"` | Lists the model files inside one HF repo, with sizes and LFS SHA256. |
 | `action: "find"` | Generic web search through DSH's web service. Links only — nothing is downloaded automatically from an arbitrary site. |
 | `action: "download"` | Installs one file with the rules below. |
+| `action: "install"` | Adopts a file already downloaded on this machine (for example a large model fetched with aria2 into a temp folder): point `path` at it, give `kind`, and a source (`modelVersionId` / `repo` + `file` / `downloadUrl`). Naming, SHA256, provenance, trigger words and the official doc are identical to `download`. |
 
 Every result reports each host attempt in order, failures included (`huggingface.co ✗ fetch failed → hf-mirror.com ✓`), and a failing host never stops the search.
 
@@ -219,6 +220,7 @@ Install rules (all enforced in code, not prose):
 
 How a file is used afterwards, by kind: a **checkpoint** draws through `classic` (any SD1.5/SDXL/Pony checkpoint works with `CheckpointLoaderSimple`); a **LoRA** is added to any family through the `lora` parameter; a **VAE** or **text encoder** is a part, not a model on its own; and any other **diffusion model** draws through `family: 'generic'`, which requires you to name the `textEncoder` and `vae` explicitly (`.gguf` automatically uses the GGUF loader). `drawing_models` states this per file in its `usage` field, and `drawing_download` repeats it right after an install.
 
+- **Download first, then install**: a large file may be fetched with aria2 or another downloader into a temp folder (same volume is faster) and then adopted with `action: "install"`; path checks, naming, provenance and metadata are identical to a direct `download`, so a file never ends up in the models tree without install information.
 - **Folder by kind**: `lora`→`loras`, `checkpoint`→`checkpoints`, `diffusion_model`→`diffusion_models`, `vae`→`vae`, `text_encoder`→`text_encoders`, `controlnet`→`controlnet`, `embedding`→`embeddings`, `upscale_model`→`upscale_models`, `clip_vision`→`clip_vision`. The root comes from ComfyUI's own folder report or `config.modelsRoot`; it is never guessed.
 - **Extra model roots**: when `extra_model_paths.yaml` spreads models over several directories, file sizes and LoRA matching walk every reported directory; installs still land in that kind's primary folder.
 - **File names** keep their readable form (Chinese, spaces, dots) but lose any path component, control characters and characters Windows forbids; a missing model extension is added for the kind. The name is truncated at 120 characters so Windows path limits hold.
@@ -300,7 +302,7 @@ Paths that ComfyUI reports at runtime (`/internal/folder_paths`) win over config
 | `drawing_setup` | Detects a ComfyUI installation and its Python (`detect`), or writes the result into the bundle row's `launch` config (`apply`) so the sidebar entry and start route can boot ComfyUI. | `action`, `comfyDir`, `python` |
 | `drawing_modeldoc` | Fetches (`fetch`), imports (`import`), shows (`show`) or lists (`list`) official model documentation stored under `<models>/.dsh-docs`; `drawing_guide({ model })` reads it. | `action`, `model`, `kind`, `repo`, `versionId`, `path` |
 | `drawing_paths` | Compares configured paths with the ones ComfyUI reports at runtime, flags mismatches and missing folders, and (with `adopt`) writes the real values back into the plugin config. | `action` |
-| `drawing_download` | Finds and installs a model: `search` (Civitai + Hugging Face), `files` (list a HF repo), `find` (generic web search, links only), `download` (normalized install). The token stays in the host's credential store. | `action`, `source`, `query`, `kind`, `type`, `nsfw`, `limit`, `repo`, `file`, `revision`, `modelVersionId`, `downloadUrl`, `fileName`, `sha256` |
+| `drawing_download` | Finds and installs a model: `search` (Civitai + Hugging Face), `files` (list a HF repo), `find` (generic web search, links only), `download` (normalized install), `install` (adopt a locally downloaded file, same provenance and docs). The token stays in the host's credential store. | `action`, `source`, `query`, `kind`, `type`, `nsfw`, `limit`, `repo`, `file`, `revision`, `modelVersionId`, `downloadUrl`, `fileName`, `path`, `sha256` |
 | `drawing_pnginfo` | Reads the ComfyUI recipe from a PNG: models, LoRAs, seed, steps, CFG, sampler, and both prompts. | `sha256`, `name`, `path`, `save`, `searchUserDirs` |
 
 ### Model families

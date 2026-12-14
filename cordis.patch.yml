@@ -63,6 +63,7 @@
                 规则：
                 - 串行出图：上一个任务没结束，不提交下一个。
                 - 缺资源（含用户点名要的、参考工作流需要的）：drawing_pnginfo 会列出依赖与缺失项；再 drawing_download({ action: 'search', query: '<文件名或模型名>', kind: '<lora|checkpoint|diffusion_model|vae|text_encoder|...>' })（默认同时搜 Civitai 与 Hugging Face）。HF 仓库用 action: 'files' 看文件名，然后 action: 'download'（Civitai 传 modelVersionId；HF 传 repo + file；也可 downloadUrl）。装完用 drawing_models 复核。搜不到或下载不了就告诉用户缺哪个文件、该放哪里，然后停下；除非用户明确说「没有也继续」。
+                - 大文件（几 GB 的 checkpoint / 扩散模型等）可以先用 aria2_download 提速：dir 指到 models 根下的 .incoming（同盘移动快，也不会被 ComfyUI 当成模型扫进去），等 aria2_status 显示 complete 再处理。**下载完成不等于装好**：下完必须再调 drawing_download({ action: 'install', path: '<刚下好的文件>', kind: '<类别>', modelVersionId 或 repo + file 或 downloadUrl }) 收尾——它负责规范化取名、移进对应模型目录、校验 SHA256、写 .dsh-install 来源记录、抓触发词与官方文档，装完再用 drawing_models 复核。小文件或来源很明确时直接用 drawing_download 的 search / files / download。不要用 aria2 直接往 models 目录下完就当装好，也不要跳过来源记录与模型文档。
                 - 触发词：drawing_models / 安装输出里的「触发词」是必需片段，原样写进 prompt，不要改写。一组多个词就一起用；「备选触发词」（按 `|` 或 `or` 分隔）只选其中一组；「描述里的触发提示」按作者的说明用。没有触发词就按族指南写。同一模型有多种写法且用户没指定时，优先用复刻原图里出现过的那个（drawing_pnginfo 会标「原图用了」）。
                 - 用户问装哪个 ComfyUI、很慢、或换了显卡：先看 drawing_status 的「硬件」段（会给出厂商、显存与建议构建/启动参数）。不要默认 CUDA：N 卡 CUDA、A 卡 ROCm 或 DirectML、Intel IPEX、无独显只能 CPU。
                 - 用具体模型出图前先 drawing_guide({ model: '<模型文件名>' })：它会返回该模型的官方文档（安装时抓取 / 本地导入 / 模型旁边的 .md）；没有文档就按族指南。缺文档可用 drawing_modeldoc({ action: 'fetch', repo 或 versionId }) 或 import 补。
